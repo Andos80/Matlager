@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Matlageret</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1f5c3a">
+<link rel="apple-touch-icon" href="icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6f7f2,#0f1712);--card:light-dark(#fff,#18241c);--ink:light-dark(#14211a,#e9efe9);--mute:light-dark(#5b6b61,#9fb0a5);--line:light-dark(#dfe5dc,#2a3a2f);--g:#1f5c3a;--g2:light-dark(#e3efe6,#1d3326);--y:#f2b705;--y2:light-dark(#fff3cc,#3a3010);--r:#d4402b;--r2:light-dark(#fde4df,#3a1a15)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Rubik,system-ui,sans-serif;line-height:1.05;margin:0}
+button,input,select{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:0 16px;font-weight:600}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--y);outline-offset:2px}
+.wrap{max-width:720px;margin:0 auto;padding:0 16px}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--g);color:#fff;padding:22px 0 0}
+header h1{font-size:34px;font-weight:800}
+header p{margin:4px 0 16px;color:#cfe3d5;font-size:15px}
+nav{display:flex;gap:4px}
+nav button{flex:1;background:transparent;color:#cfe3d5;border-radius:12px 12px 0 0;font-family:Rubik;font-weight:500}
+nav button[aria-selected=true]{background:var(--bg);color:var(--ink)}
+.badge{display:inline-block;min-width:22px;padding:0 6px;margin-left:6px;border-radius:11px;background:var(--y);color:#14211a;font-size:13px;line-height:22px}
+</style>
+<header>
+  <div class="wrap">
+    <button class="logout hide" id="logout">Logg ut</button><h1>Matlageret</h1>
+    <p id="sub">Har vi det hjemme?</p>
+    <nav role="tablist">
+      <button id="t-butikk" role="tab" aria-selected="true" data-tab="butikk">Sjekk</button>
+      <button id="t-lager" role="tab" aria-selected="false" data-tab="lager">Lager</button>
+      <button id="t-liste" role="tab" aria-selected="false" data-tab="liste">Handleliste<span id="nListe" class="badge hide"></span></button>
+    </nav>
+  </div>
+</header>
+
+<style>
+main{padding:18px 0 60px}
+.search{display:flex;gap:8px}
+.search input{flex:1;height:56px;border-radius:14px;border:2px solid var(--line);background:var(--card);padding:0 16px;font-size:18px}
+.cam{height:56px;width:56px;padding:0;background:var(--y);color:#14211a;display:grid;place-items:center}
+.cam svg{width:28px;height:28px}
+.big-cam{width:100%;height:auto;min-height:120px;margin-top:14px;background:var(--g);color:#fff;border-radius:18px;display:flex;align-items:center;justify-content:center;gap:14px;font-family:Rubik;font-size:20px;font-weight:700}
+.big-cam svg{width:40px;height:40px}
+.verdict{margin-top:16px;border-radius:18px;padding:18px;background:var(--card);border:2px solid var(--line)}
+.verdict.ok{background:var(--g2);border-color:var(--g)}
+.verdict.low{background:var(--y2);border-color:var(--y)}
+.verdict.no{background:var(--r2);border-color:var(--r)}
+.verdict h2{font-size:28px}
+.verdict .what{color:var(--mute);margin:4px 0 10px}
+.verdict img{width:84px;height:84px;object-fit:cover;border-radius:12px;float:right;margin-left:12px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.btn{background:var(--g);color:#fff}
+.btn2{background:var(--card);color:var(--ink);border:2px solid var(--line)}
+.hint{color:var(--mute);font-size:14px;margin:10px 2px}
+.spin{display:inline-block;width:20px;height:20px;border:3px solid currentColor;border-right-color:transparent;border-radius:50%;animation:s .8s linear infinite;vertical-align:-4px;margin-right:8px}
+@keyframes s{to{transform:rotate(1turn)}}
+</style>
+<style>
+#login{padding:28px 0}
+#login form{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:16px;display:grid;gap:10px}
+#login input{height:52px;border-radius:12px;border:1px solid var(--line);background:var(--bg);padding:0 14px}
+#app.hide+*{}
+.logout{background:transparent;color:#cfe3d5;min-height:36px;padding:0 8px;font-weight:500;font-size:14px;float:right;margin-top:-4px}
+</style>
+<section id="login" class="wrap hide">
+  <form id="loginForm">
+    <h2 style="font-size:24px">Logg inn</h2>
+    <p class="hint" style="margin:0">Skriv e-posten din, så får du en innloggingslenke. Bare e-poster som er lagt inn i Supabase får tilgang.</p>
+    <input id="email" type="email" autocomplete="email" placeholder="navn@epost.no" aria-label="E-post" required>
+    <button class="btn" type="submit">Send innloggingslenke</button>
+    <p class="hint" id="loginMsg" style="margin:0"></p>
+  </form>
+</section>
+<main class="wrap hide" id="app">
+<section id="p-butikk">
+  <div class="search">
+    <input id="q" type="search" placeholder="Søk: paprika, basmati, tomatpuré …" autocomplete="off" aria-label="Søk i lageret">
+    <button class="cam" id="camBtn" aria-label="Ta bilde av vare"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="4"/></svg></button>
+  </div>
+  <div id="verdict"></div>
+  <div id="qres"></div>
+  <button class="big-cam" id="camBig"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="4"/></svg>Ta bilde av varen</button>
+  <p class="hint" id="aiHint">Ta bilde av varen i butikken, så sjekker appen om dere har den hjemme.</p>
+</section>
+
+<style>
+.add{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:12px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.add input,.add select{height:48px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:0 12px}
+.add .full{grid-column:1/-1}
+.tools{display:flex;gap:8px;margin:12px 0 4px;flex-wrap:wrap}
+.tools button{flex:1}
+.filter{display:flex;gap:6px;overflow-x:auto;padding:8px 0;scrollbar-width:none}
+.filter button{flex:none;min-height:38px;border-radius:19px;background:var(--card);border:1px solid var(--line);font-weight:500;font-size:14px}
+.filter button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.cat{margin-top:18px}
+.cat h3{font-size:15px;color:var(--mute);font-weight:700;margin:0 4px 6px;display:flex;justify-content:space-between}
+.list{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.item{display:flex;align-items:center;gap:10px;padding:6px 6px 6px 14px;border-top:1px solid var(--line);min-height:56px}
+.item:first-child{border-top:0}
+.item .nm{flex:1;font-weight:500;overflow-wrap:anywhere}
+.item .nm small{display:block;color:var(--mute);font-weight:400;font-size:13px}
+.st{min-width:92px;min-height:40px;border-radius:20px;font-size:14px;padding:0 12px}
+.st.har{background:var(--g2);color:light-dark(var(--g),#9fd8b1)}
+.st.lite{background:var(--y2);color:light-dark(#7a5a00,#f2d06b)}
+.st.tom{background:var(--r2);color:light-dark(#a02a18,#f3a497)}
+.x{background:transparent;color:var(--mute);min-width:44px;padding:0;font-size:22px;line-height:1}
+.empty{text-align:center;color:var(--mute);padding:28px 12px}
+</style>
+<section id="p-lager" class="hide">
+  <form class="add" id="addForm">
+    <input id="newName" placeholder="Ny vare, f.eks. kanel" aria-label="Navn på vare" autocomplete="off">
+    <button class="btn" type="submit">Legg til</button>
+    <select id="newCat" class="full" aria-label="Kategori"></select>
+  </form>
+  <div class="tools">
+    <button class="btn2" id="scanShelf">📷 Skann hylle / skap</button>
+  </div>
+  <p class="hint">Ta bilde av krydderhylla eller et skap, så foreslår appen alle varene den ser. Trykk på status for å bytte mellom Har, Lite og Tom.</p>
+  <div id="scanBox"></div>
+  <div class="filter" id="filter"></div>
+  <div id="inv"></div>
+</section>
+
+<section id="p-liste" class="hide">
+  <div id="shop"></div>
+  <div class="row"><button class="btn2" id="copyList">Kopier handleliste</button></div>
+</section>
+</main>
+
+<input type="file" id="file" accept="image/*" capture="environment" class="hide">
+
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+{
+const $ = i => document.getElementById(i);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm = s => String(s||'').toLowerCase().trim().replace(/\s+/g,' ');
+const CATS = ['Krydder','Ris, pasta & korn','Hermetikk','Bakevarer','Sauser & oljer','Frokost','Kjøleskap','Fryser','Snacks & søtt','Drikke','Annet'];
+const ST = {har:'Har',lite:'Lite igjen',tom:'Tom'};
+const NEXT = {har:'lite',lite:'tom',tom:'har'};
+const CFG = window.MATLAGER_CONFIG || {};
+
+let items = [];          // {id,name,cat,st,t}
+let tab = 'butikk', filt = 'Alle', camMode = 'check';
+
+$('newCat').innerHTML = CATS.map(c => `<option>${esc(c)}</option>`).join('');
+
+/* ---------- Supabase ---------- */
+if(!CFG.SUPABASE_URL || CFG.SUPABASE_URL.includes('DITT-PROSJEKT')){
+  document.body.insertAdjacentHTML('beforeend','<div class="wrap"><div class="verdict no" style="margin-top:20px"><h2 style="font-size:22px">Mangler oppsett</h2><p class="what">Fyll inn SUPABASE_URL og SUPABASE_ANON_KEY i config.js (se README).</p></div></div>');
+  throw new Error('config');
+}
+const sb = window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY);
+const uid = () => Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+
+async function put(it){
+  it.t = Date.now();
+  const i = items.findIndex(x=>x.id===it.id);
+  if(i<0) items.push(it); else items[i]=it;
+  render();
+  const { error } = await sb.from('items').upsert({id:it.id,name:it.name,cat:it.cat,st:it.st,t:it.t});
+  if(error) toast('Kunne ikke lagre: '+error.message);
+}
+async function del(id){
+  items = items.filter(x=>x.id!==id); render();
+  const { error } = await sb.from('items').delete().eq('id', id);
+  if(error) toast('Kunne ikke slette');
+}
+function find(name){ const n=norm(name); return items.find(x=>norm(x.name)===n); }
+async function addName(name, cat, st='har'){
+  name = String(name||'').trim(); if(!name) return null;
+  const ex = find(name);
+  if(ex){ await put({...ex, st}); return ex; }
+  const it = {id:uid(), name:name[0].toUpperCase()+name.slice(1), cat:CATS.includes(cat)?cat:'Annet', st};
+  await put(it); return it;
+}
+
+async function loadAll(){
+  const { data, error } = await sb.from('items').select('id,name,cat,st,t').limit(5000);
+  if(error){ toast(error.message.includes('permission')||error.code==='42501'?'Ingen tilgang – er e-posten lagt inn i members?':'Kunne ikke hente lageret'); return; }
+  items = data || []; render();
+}
+let chan;
+function subscribe(){
+  chan = sb.channel('items-live')
+    .on('postgres_changes',{event:'*',schema:'public',table:'items'}, p=>{
+      if(p.eventType==='DELETE'){ items = items.filter(x=>x.id!==p.old.id); }
+      else { const r=p.new; const i=items.findIndex(x=>x.id===r.id); if(i<0) items.push(r); else if((items[i].t||0)<=(r.t||0)) items[i]=r; }
+      render();
+    }).subscribe();
+}
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden && !$('app').classList.contains('hide')) loadAll(); });
+
+/* ---------- login ---------- */
+function showApp(on){
+  $('app').classList.toggle('hide',!on); $('login').classList.toggle('hide',on);
+  $('logout').classList.toggle('hide',!on); document.querySelector('nav').classList.toggle('hide',!on);
+}
+$('loginForm').addEventListener('submit', async e=>{
+  e.preventDefault();
+  const email=$('email').value.trim(); if(!email) return;
+  $('loginMsg').textContent='Sender …';
+  const { error } = await sb.auth.signInWithOtp({ email, options:{ emailRedirectTo: location.origin+location.pathname, shouldCreateUser:false } });
+  $('loginMsg').textContent = error ? 'Feil: '+error.message : 'Sjekk e-posten din og trykk på lenken. Åpne den på denne telefonen.';
+});
+$('logout').onclick = async ()=>{ await sb.auth.signOut(); location.reload(); };
+let started=false;
+sb.auth.onAuthStateChange((ev, session)=>{
+  if(session && !started){ started=true; showApp(true); loadAll(); subscribe(); }
+  if(!session){ started=false; showApp(false); }
+});
+
+/* ---------- tabs ---------- */
+function setTab(t){
+  tab=t;
+  document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected', b.dataset.tab===t));
+  for(const p of ['butikk','lager','liste']) $('p-'+p).classList.toggle('hide', p!==t);
+}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
+
+/* ---------- render ---------- */
+function itemRow(x, showCat){
+  return `<div class="item" data-id="${esc(x.id)}">
+    <div class="nm">${esc(x.name)}${showCat?`<small>${esc(x.cat)}</small>`:''}</div>
+    <button class="st ${esc(x.st)}" data-act="st" aria-label="Status for ${esc(x.name)}: ${esc(ST[x.st])}">${esc(ST[x.st])}</button>
+    <button class="x" data-act="del" aria-label="Slett ${esc(x.name)}">×</button>
+  </div>`;
+}
+function render(){
+  const sorted = [...items].sort((a,b)=>a.name.localeCompare(b.name,'no'));
+  const used = CATS.filter(c=>items.some(x=>x.cat===c));
+  if(filt!=='Alle' && !used.includes(filt)) filt='Alle';
+  $('filter').innerHTML = ['Alle',...used].map(c=>`<button aria-pressed="${c===filt}" data-f="${esc(c)}">${esc(c)}</button>`).join('');
+  const cats = (filt==='Alle'?used:[filt]);
+  $('inv').innerHTML = items.length ? cats.map(c=>{
+    const xs = sorted.filter(x=>x.cat===c); if(!xs.length) return '';
+    return `<div class="cat"><h3><span>${esc(c)}</span><span>${xs.length}</span></h3><div class="list">${xs.map(x=>itemRow(x)).join('')}</div></div>`;
+  }).join('') : `<div class="empty">Lageret er tomt. Legg til varer over${CFG.AI_ENABLED?', eller skann en hylle med kamera':''}.</div>`;
+  const need = sorted.filter(x=>x.st!=='har');
+  $('shop').innerHTML = need.length
+    ? `<div class="list">${need.sort((a,b)=>(a.st==='tom'?0:1)-(b.st==='tom'?0:1)).map(x=>itemRow(x,true)).join('')}</div><p class="hint">Trykk på status og velg «Har» når varen er kjøpt.</p>`
+    : `<div class="empty">Ingenting mangler. Varer du merker som Tom eller Lite havner her.</div>`;
+  const n = items.filter(x=>x.st==='tom').length;
+  $('nListe').textContent = n; $('nListe').classList.toggle('hide', !n);
+  $('sub').textContent = items.length ? `${items.length} varer registrert hjemme` : 'Har vi det hjemme?';
+  doSearch();
+}
+
+/* ---------- search ---------- */
+function doSearch(){
+  const q = norm($('q').value);
+  if(!q){ $('qres').innerHTML=''; return; }
+  const hits = items.filter(x=>norm(x.name).includes(q) || norm(x.cat).includes(q))
+                    .sort((a,b)=>norm(a.name).indexOf(q)-norm(b.name).indexOf(q));
+  $('verdict').innerHTML='';
+  if(!hits.length){
+    $('qres').innerHTML = `<div class="verdict no"><h2>Nei, ikke hjemme</h2><p class="what">Fant ingen «${esc($('q').value.trim())}» i lageret.</p>
+      <div class="row"><button class="btn" data-add="${esc($('q').value.trim())}">Kjøpt – legg til i lager</button></div></div>`;
+    return;
+  }
+  const best = hits[0], cls = {har:'ok',lite:'low',tom:'no'}[best.st];
+  const head = {har:'Ja, du har det', lite:'Ja, men lite igjen', tom:'Nei, det er tomt'}[best.st];
+  $('qres').innerHTML = `<div class="verdict ${cls}"><h2>${head}</h2><p class="what">${esc(best.name)} · ${esc(best.cat)}</p></div>
+    ${hits.length>1?`<div class="cat"><h3><span>Andre treff</span><span>${hits.length-1}</span></h3><div class="list">${hits.slice(1).map(x=>itemRow(x,true)).join('')}</div></div>`:''}`;
+}
+$('q').addEventListener('input', doSearch);
+
+/* ---------- clicks ---------- */
+document.addEventListener('click', async e=>{
+  const b = e.target.closest('button'); if(!b) return;
+  if(b.dataset.f){ filt=b.dataset.f; render(); return; }
+  if(b.dataset.add!==undefined){
+    const it = await addName(b.dataset.add, b.dataset.cat||'Annet', 'har');
+    if(it) toast(`${it.name} lagt til`);
+    $('verdict').innerHTML=''; return;
+  }
+  if(b.dataset.mark){ const it=items.find(x=>x.id===b.dataset.mark); if(it){ await put({...it, st:b.dataset.st}); toast(`${it.name}: ${ST[b.dataset.st]}`);} return; }
+  const row = b.closest('.item'); if(!row) return;
+  const it = items.find(x=>x.id===row.dataset.id); if(!it) return;
+  if(b.dataset.act==='st') put({...it, st:NEXT[it.st]});
+  if(b.dataset.act==='del'){
+    if(b.dataset.sure){ del(it.id) } else { b.dataset.sure=1; b.textContent='Slett?'; b.style.fontSize='13px'; b.style.minWidth='64px'; setTimeout(()=>{ if(b.isConnected){ delete b.dataset.sure; b.textContent='×'; b.style=''; } },3000) }
+  }
+});
+
+$('addForm').addEventListener('submit', async e=>{
+  e.preventDefault();
+  const n=$('newName').value.trim(); if(!n) return;
+  const ex=find(n);
+  await addName(n, $('newCat').value);
+  toast(ex?`${ex.name} finnes – satt til Har`:`${n} lagt til`);
+  $('newName').value=''; $('newName').focus();
+});
+
+$('copyList').onclick = async ()=>{
+  const need = items.filter(x=>x.st!=='har').map(x=>`- ${x.name}${x.st==='lite'?' (lite igjen)':''}`).join('\n');
+  try{
+    if(navigator.share) await navigator.share({title:'Handleliste', text:need||'Ingenting mangler'});
+    else { await navigator.clipboard.writeText(need||'Ingenting mangler'); toast('Kopiert'); }
+  }catch{}
+};
+
+/* ---------- camera + AI (Supabase Edge Function) ---------- */
+if(!CFG.AI_ENABLED){
+  for(const id of ['camBtn','camBig','scanShelf']) $(id).classList.add('hide');
+  $('aiHint').textContent='Søk etter varen for å sjekke om dere har den hjemme.';
+  document.querySelector('#p-lager .hint').textContent='Trykk på status for å bytte mellom Har, Lite og Tom.';
+}
+function openCam(mode){ camMode=mode; $('file').value=''; $('file').click(); }
+$('camBtn').onclick=()=>openCam('check');
+$('camBig').onclick=()=>openCam('check');
+$('scanShelf').onclick=()=>openCam('shelf');
+
+async function shrink(file, max=1024){
+  const url = URL.createObjectURL(file);
+  try{
+    const img = await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=url});
+    const k = Math.min(1, max/Math.max(img.naturalWidth,img.naturalHeight));
+    const c = document.createElement('canvas'); c.width=Math.round(img.naturalWidth*k); c.height=Math.round(img.naturalHeight*k);
+    c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+    return c.toDataURL('image/jpeg',0.82);
+  } finally { URL.revokeObjectURL(url) }
+}
+async function ai(mode, image){
+  const { data, error } = await sb.functions.invoke('gjenkjenn', { body:{ mode, image: image.split(',')[1], names: items.map(x=>x.name), cats: CATS } });
+  if(error) throw error;
+  if(data?.error) throw new Error(data.error);
+  return data;
+}
+
+$('file').addEventListener('change', async ()=>{
+  const f = $('file').files[0]; if(!f) return;
+  const img = await shrink(f);
+  if(camMode==='check') checkPhoto(img); else scanPhoto(img);
+});
+
+async function checkPhoto(img){
+  setTab('butikk'); $('q').value=''; $('qres').innerHTML='';
+  const box=$('verdict');
+  box.innerHTML = `<div class="verdict"><img src="${img}" alt=""><h2><span class="spin"></span>Sjekker …</h2><p class="what">Ser på bildet og leter i lageret</p></div>`;
+  try{
+    const r = await ai('check', img);
+    const hits = (r.treff||[]).map(n=>find(n)).filter(Boolean);
+    const vare = r.vare || 'Ukjent vare';
+    const sub = `${esc(vare)}${r.detalj?` · ${esc(r.detalj)}`:''}`;
+    if(!hits.length){
+      box.innerHTML = `<div class="verdict no"><img src="${img}" alt=""><h2>Nei, ikke hjemme</h2><p class="what">${sub}</p>
+        <div class="row"><button class="btn" data-add="${esc(vare)}" data-cat="${esc(r.kategori)}">Kjøper – legg til i lager</button></div></div>`;
+    } else {
+      const best = hits.find(x=>x.st==='har') || hits.find(x=>x.st==='lite') || hits[0];
+      const cls = {har:'ok',lite:'low',tom:'no'}[best.st];
+      const head = {har:'Ja, du har det', lite:'Ja, men lite igjen', tom:'Nei, det er tomt'}[best.st];
+      box.innerHTML = `<div class="verdict ${cls}"><img src="${img}" alt=""><h2>${head}</h2>
+        <p class="what">${sub}<br>Hjemme: ${hits.map(h=>`${esc(h.name)} (${esc(ST[h.st].toLowerCase())})`).join(', ')}</p>
+        ${best.st!=='har'?`<div class="row"><button class="btn" data-mark="${esc(best.id)}" data-st="har">Kjøper – sett til Har</button></div>`:''}
+        ${r.usikker?'<p class="hint">Usikker gjenkjenning – søk gjerne for å dobbeltsjekke.</p>':''}</div>`;
+    }
+  }catch(e){
+    box.innerHTML = `<div class="verdict"><h2>Fikk ikke sjekket bildet</h2><p class="what">Prøv igjen, eller søk med tekst.</p></div>`;
+  }
+}
+
+async function scanPhoto(img){
+  setTab('lager');
+  const box=$('scanBox');
+  box.innerHTML = `<div class="verdict"><h2 style="font-size:22px"><span class="spin"></span>Ser etter varer …</h2></div>`;
+  try{
+    const r = await ai('shelf', img);
+    const list = (r.varer||[]).filter(v=>v&&v.navn).slice(0,80);
+    if(!list.length){ box.innerHTML=`<div class="verdict"><h2 style="font-size:22px">Fant ingen varer</h2><p class="what">Prøv et nærmere bilde der etikettene synes.</p></div>`; return; }
+    box.innerHTML = `<div class="verdict ok"><h2 style="font-size:22px">Fant ${list.length} varer</h2><p class="what">Fjern haken på det som er feil.</p>
+      <div class="list">${list.map((v,i)=>{ const ex=find(v.navn); return `<label class="item"><input type="checkbox" ${ex?'':'checked'} data-i="${i}" style="width:22px;height:22px"><span class="nm">${esc(v.navn)}<small>${ex?'Finnes allerede':esc(CATS.includes(v.kategori)?v.kategori:'Annet')}</small></span></label>`}).join('')}</div>
+      <div class="row"><button class="btn" id="scanAdd">Legg til valgte</button><button class="btn2" id="scanX">Avbryt</button></div></div>`;
+    $('scanX').onclick=()=>box.innerHTML='';
+    $('scanAdd').onclick=async()=>{
+      const sel=[...box.querySelectorAll('input:checked')].map(c=>list[+c.dataset.i]);
+      for(const v of sel) await addName(v.navn, v.kategori, 'har');
+      box.innerHTML=''; toast(`${sel.length} varer lagt til`);
+    };
+  }catch(e){
+    box.innerHTML = `<div class="verdict"><h2 style="font-size:22px">Fikk ikke lest bildet</h2><p class="what">Prøv igjen.</p></div>`;
+  }
+}
+
+/* ---------- toast ---------- */
+let tt;
+function toast(m){
+  let t=$('toast'); if(!t){ t=document.createElement('div'); t.id='toast'; t.setAttribute('role','status');
+    t.style.cssText='position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:24px;font-weight:600;z-index:9;max-width:90vw'; document.body.appendChild(t); }
+  t.textContent=m; t.style.display='block'; clearTimeout(tt); tt=setTimeout(()=>t.style.display='none',2200);
+}
+
+document.querySelector('nav').classList.add('hide');
+render();
+}
+</script>
+</body>
+</html>
