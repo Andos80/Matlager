@@ -192,7 +192,7 @@ async function addName(name, cat, st='har'){
 
 async function loadAll(){
   const { data, error } = await sb.from('items').select('id,name,cat,st,t').limit(5000);
-  if(error){ toast(error.message.includes('permission')||error.code==='42501'?'Ingen tilgang – er e-posten lagt inn i members?':'Kunne ikke hente lageret'); return; }
+  if(error){ toast(error.message.includes('permission')||error.code==='42501'?'Ingen tilgang til tabellen – kjør grant-linja i schema.sql':'Kunne ikke hente lageret'); return; }
   items = data || []; render();
 }
 let chan;

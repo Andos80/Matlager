@@ -8,6 +8,7 @@ create table if not exists public.items (
   t bigint not null default 0
 );
 alter table public.items enable row level security;
+grant select, insert, update, delete on public.items to authenticated;
 drop policy if exists "innlogget" on public.items;
 create policy "innlogget" on public.items for all to authenticated using (true) with check (true);
 create or replace function public.is_member() returns boolean language sql stable as $$ select auth.role() = 'authenticated' $$;
