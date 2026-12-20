@@ -120,6 +120,13 @@ main{padding:18px 0 60px}
 .st.lite{background:var(--y2);color:light-dark(#7a5a00,#f2d06b)}
 .st.tom{background:var(--r2);color:light-dark(#a02a18,#f3a497)}
 .x{background:transparent;color:var(--mute);min-width:44px;padding:0;font-size:22px;line-height:1}
+.seg{display:flex;flex:none;border:1px solid var(--line);border-radius:20px;overflow:hidden}
+.seg button{min-height:40px;min-width:48px;padding:0 10px;border-radius:0;background:transparent;color:var(--mute);font-size:14px;font-weight:600}
+.seg button+button{border-left:1px solid var(--line)}
+.seg .har[aria-pressed=true]{background:var(--g);color:#fff}
+.seg .lite[aria-pressed=true]{background:var(--y);color:#14211a}
+.seg .tom[aria-pressed=true]{background:var(--r);color:#fff}
+@media(max-width:380px){.seg button{min-width:42px;padding:0 6px}}
 .empty{text-align:center;color:var(--mute);padding:28px 12px}
 </style>
 <section id="p-lager" class="hide">
@@ -131,7 +138,7 @@ main{padding:18px 0 60px}
   <div class="tools">
     <button class="btn2" id="scanShelf">📷 Skann hylle / skap</button>
   </div>
-  <p class="hint">Ta bilde av krydderhylla eller et skap, så foreslår appen alle varene den ser. Trykk på status for å bytte mellom Har, Lite og Tom.</p>
+  <p class="hint">Ta bilde av krydderhylla eller et skap, så foreslår appen alle varene den ser. Trykk Har, Lite eller Tom på hver vare for å endre status.</p>
   <div id="scanBox"></div>
   <div class="filter" id="filter"></div>
   <div id="inv"></div>
@@ -230,7 +237,7 @@ $('loginForm').addEventListener('submit', async e=>{
 $('logout').onclick = async ()=>{ await sb.auth.signOut(); location.reload(); };
 let started=false;
 sb.auth.onAuthStateChange((ev, session)=>{
-  if(session && !started){ started=true; showApp(true); loadAll(); subscribe(); $('who').textContent='Innlogget som '+(session.user?.email||'?')+' · v3'; }
+  if(session && !started){ started=true; showApp(true); loadAll(); subscribe(); $('who').textContent='Innlogget som '+(session.user?.email||'?')+' · v4'; }
   if(!session){ started=false; showApp(false); }
 });
 
@@ -244,9 +251,10 @@ document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>setTab(b.datase
 
 /* ---------- render ---------- */
 function itemRow(x, showCat){
+  const b=k=>`<button class="${k}" data-act="set" data-st="${k}" aria-pressed="${x.st===k}">${k==='har'?'Har':k==='lite'?'Lite':'Tom'}</button>`;
   return `<div class="item" data-id="${esc(x.id)}">
     <div class="nm">${esc(x.name)}${showCat?`<small>${esc(x.cat)}</small>`:''}</div>
-    <button class="st ${esc(x.st)}" data-act="st" aria-label="Status for ${esc(x.name)}: ${esc(ST[x.st])}">${esc(ST[x.st])}</button>
+    <div class="seg" role="group" aria-label="Status for ${esc(x.name)}">${b('har')}${b('lite')}${b('tom')}</div>
     <button class="x" data-act="del" aria-label="Slett ${esc(x.name)}">×</button>
   </div>`;
 }
@@ -262,7 +270,7 @@ function render(){
   }).join('') : `<div class="empty">Lageret er tomt. Legg til varer over${CFG.AI_ENABLED?', eller skann en hylle med kamera':''}.</div>`;
   const need = sorted.filter(x=>x.st!=='har');
   $('shop').innerHTML = need.length
-    ? `<div class="list">${need.sort((a,b)=>(a.st==='tom'?0:1)-(b.st==='tom'?0:1)).map(x=>itemRow(x,true)).join('')}</div><p class="hint">Trykk på status og velg «Har» når varen er kjøpt.</p>`
+    ? `<div class="list">${need.sort((a,b)=>(a.st==='tom'?0:1)-(b.st==='tom'?0:1)).map(x=>itemRow(x,true)).join('')}</div><p class="hint">Trykk «Har» når varen er kjøpt, så forsvinner den fra lista.</p>`
     : `<div class="empty">Ingenting mangler. Varer du merker som Tom eller Lite havner her.</div>`;
   const n = items.filter(x=>x.st==='tom').length;
   $('nListe').textContent = n; $('nListe').classList.toggle('hide', !n);
@@ -284,7 +292,7 @@ function doSearch(){
   }
   const best = hits[0], cls = {har:'ok',lite:'low',tom:'no'}[best.st];
   const head = {har:'Ja, du har det', lite:'Ja, men lite igjen', tom:'Nei, det er tomt'}[best.st];
-  $('qres').innerHTML = `<div class="verdict ${cls}"><h2>${head}</h2><p class="what">${esc(best.name)} · ${esc(best.cat)}</p></div>
+  $('qres').innerHTML = `<div class="verdict ${cls}"><h2>${head}</h2><p class="what">${esc(best.name)} · ${esc(best.cat)}</p>${best.st!=='har'?`<div class="row"><button class="btn" data-mark="${esc(best.id)}" data-st="har">Kjøpt – sett til Har</button></div>`:''}</div>
     ${hits.length>1?`<div class="cat"><h3><span>Andre treff</span><span>${hits.length-1}</span></h3><div class="list">${hits.slice(1).map(x=>itemRow(x,true)).join('')}</div></div>`:''}`;
 }
 $('q').addEventListener('input', doSearch);
@@ -301,7 +309,7 @@ document.addEventListener('click', async e=>{
   if(b.dataset.mark){ const it=items.find(x=>x.id===b.dataset.mark); if(it){ await put({...it, st:b.dataset.st}); toast(`${it.name}: ${ST[b.dataset.st]}`);} return; }
   const row = b.closest('.item'); if(!row) return;
   const it = items.find(x=>x.id===row.dataset.id); if(!it) return;
-  if(b.dataset.act==='st') put({...it, st:NEXT[it.st]});
+  if(b.dataset.act==='set'){ if(it.st!==b.dataset.st){ put({...it, st:b.dataset.st}); if(b.dataset.st==='har') toast(`${it.name}: Har`); } }
   if(b.dataset.act==='del'){
     if(b.dataset.sure){ del(it.id) } else { b.dataset.sure=1; b.textContent='Slett?'; b.style.fontSize='13px'; b.style.minWidth='64px'; setTimeout(()=>{ if(b.isConnected){ delete b.dataset.sure; b.textContent='×'; b.style=''; } },3000) }
   }
@@ -328,7 +336,7 @@ $('copyList').onclick = async ()=>{
 if(!CFG.AI_ENABLED){
   for(const id of ['camBtn','camBig','scanShelf']) $(id).classList.add('hide');
   $('aiHint').textContent='Søk etter varen for å sjekke om dere har den hjemme.';
-  document.querySelector('#p-lager .hint').textContent='Trykk på status for å bytte mellom Har, Lite og Tom.';
+  document.querySelector('#p-lager .hint').textContent='Trykk Har, Lite eller Tom på hver vare for å endre status.';
 }
 function openCam(mode){ camMode=mode; $('file').value=''; $('file').click(); }
 $('camBtn').onclick=()=>openCam('check');
