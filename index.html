@@ -143,6 +143,7 @@ main{padding:18px 0 60px}
 </section>
 </main>
 
+<footer class="wrap" style="color:var(--mute);font-size:13px;padding:0 16px 30px"><div id="who"></div><div id="syncInfo"></div></footer>
 <input type="file" id="file" accept="image/*" capture="environment" class="hide">
 
 <script src="config.js"></script>
@@ -175,8 +176,9 @@ async function put(it){
   const i = items.findIndex(x=>x.id===it.id);
   if(i<0) items.push(it); else items[i]=it;
   render();
-  const { error } = await sb.from('items').upsert({id:it.id,name:it.name,cat:it.cat,st:it.st,t:it.t});
-  if(error) toast('Kunne ikke lagre: '+error.message);
+  const { data, error } = await sb.from('items').upsert({id:it.id,name:it.name,cat:it.cat,st:it.st,t:it.t}).select('id');
+  if(error || !data?.length){ toast('Ble IKKE lagret: '+(error?.message||'ingen tilgang')); loadAll(); return; }
+  setSync('Lagret '+new Date().toLocaleTimeString('no',{hour:'2-digit',minute:'2-digit'}));
 }
 async function del(id){
   items = items.filter(x=>x.id!==id); render();
@@ -195,18 +197,23 @@ async function addName(name, cat, st='har'){
 async function loadAll(){
   const { data, error } = await sb.from('items').select('id,name,cat,st,t').limit(5000);
   if(error){ toast(error.message.includes('permission')||error.code==='42501'?'Ingen tilgang til tabellen – kjør grant-linja i schema.sql':'Kunne ikke hente lageret'); return; }
-  items = data || []; render();
+  items = data || [];
+  render();
+  setSync('Oppdatert '+new Date().toLocaleTimeString('no',{hour:'2-digit',minute:'2-digit',second:'2-digit'}));
 }
 let chan;
 function subscribe(){
   chan = sb.channel('items-live')
     .on('postgres_changes',{event:'*',schema:'public',table:'items'}, p=>{
       if(p.eventType==='DELETE'){ items = items.filter(x=>x.id!==p.old.id); }
-      else { const r=p.new; const i=items.findIndex(x=>x.id===r.id); if(i<0) items.push(r); else if((items[i].t||0)<=(r.t||0)) items[i]=r; }
+      else { const r=p.new; const i=items.findIndex(x=>x.id===r.id); if(i<0) items.push(r); else items[i]=r; }
       render();
     }).subscribe();
 }
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden && !$('app').classList.contains('hide')) loadAll(); });
+addEventListener('focus',()=>{ if(!$('app').classList.contains('hide')) loadAll(); });
+setInterval(()=>{ if(!document.hidden && !$('app').classList.contains('hide')) loadAll(); },10000);
+function setSync(t){ const el=$('syncInfo'); if(el) el.textContent=t; }
 
 /* ---------- login ---------- */
 function showApp(on){
@@ -223,7 +230,7 @@ $('loginForm').addEventListener('submit', async e=>{
 $('logout').onclick = async ()=>{ await sb.auth.signOut(); location.reload(); };
 let started=false;
 sb.auth.onAuthStateChange((ev, session)=>{
-  if(session && !started){ started=true; showApp(true); loadAll(); subscribe(); }
+  if(session && !started){ started=true; showApp(true); loadAll(); subscribe(); $('who').textContent='Innlogget som '+(session.user?.email||'?')+' · v3'; }
   if(!session){ started=false; showApp(false); }
 });
 
