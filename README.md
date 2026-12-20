@@ -11,7 +11,7 @@ Appen kjører på GitHub Pages, og dataene ligger i Supabase. Endringer vises p�
 
 ### 1. Supabase-database
 1. Lag et nytt prosjekt på [supabase.com](https://supabase.com).
-2. **SQL Editor → New query**: lim inn `supabase/schema.sql`, bytt ut de to e-postene med deres egne, og trykk **Run**.
+2. **SQL Editor → New query**: lim inn `supabase/schema.sql` og trykk **Run**.
 
 ### 2. Innlogging
 1. **Authentication → Users → Add user → Create new user**: legg inn begge e-postene (huk av *Auto Confirm User*).
@@ -46,7 +46,7 @@ Det bruker Claude via Anthropic API, som koster litt per bilde (en brøkdel av e
    ```
 3. Sett `AI_ENABLED: true` i `config.js`.
 
-Funksjonen sjekker at brukeren står i `members`-tabellen, så ingen andre kan bruke nøkkelen deres.
+Funksjonen krever innlogging, så ingen andre kan bruke nøkkelen deres.
 
 ## Filer
 - `index.html` – selve appen
