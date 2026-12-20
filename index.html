@@ -78,9 +78,10 @@ main{padding:18px 0 60px}
 <section id="login" class="wrap hide">
   <form id="loginForm">
     <h2 style="font-size:24px">Logg inn</h2>
-    <p class="hint" style="margin:0">Skriv e-posten din, så får du en innloggingslenke. Bare e-poster som er lagt inn i Supabase får tilgang.</p>
-    <input id="email" type="email" autocomplete="email" placeholder="navn@epost.no" aria-label="E-post" required>
-    <button class="btn" type="submit">Send innloggingslenke</button>
+    <p class="hint" style="margin:0">Bruk e-post og passord fra Supabase. Du forblir innlogget på denne telefonen.</p>
+    <input id="email" type="email" autocomplete="username" placeholder="navn@epost.no" aria-label="E-post" required>
+    <input id="pw" type="password" autocomplete="current-password" placeholder="Passord" aria-label="Passord" required>
+    <button class="btn" type="submit">Logg inn</button>
     <p class="hint" id="loginMsg" style="margin:0"></p>
   </form>
 </section>
@@ -213,9 +214,9 @@ function showApp(on){
 $('loginForm').addEventListener('submit', async e=>{
   e.preventDefault();
   const email=$('email').value.trim(); if(!email) return;
-  $('loginMsg').textContent='Sender …';
-  const { error } = await sb.auth.signInWithOtp({ email, options:{ emailRedirectTo: location.origin+location.pathname, shouldCreateUser:false } });
-  $('loginMsg').textContent = error ? 'Feil: '+error.message : 'Sjekk e-posten din og trykk på lenken. Åpne den på denne telefonen.';
+  $('loginMsg').textContent='Logger inn …';
+  const { error } = await sb.auth.signInWithPassword({ email, password: $('pw').value });
+  $('loginMsg').textContent = error ? (/invalid/i.test(error.message)?'Feil e-post eller passord.':'Feil: '+error.message) : '';
 });
 $('logout').onclick = async ()=>{ await sb.auth.signOut(); location.reload(); };
 let started=false;
